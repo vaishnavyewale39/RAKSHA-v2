@@ -1,11 +1,16 @@
-﻿/**
+/**
  * notificationService.js
  * Decoupled notification dispatch service for RAKSHA Silent Alerts.
  * Dispatches emergency payloads to trusted contacts via SMS and Email abstractions.
  * Connects to RAKSHA backend dispatch server (port 3000) for real delivery.
  */
 
-const BACKEND_ENDPOINT = 'http://localhost:3000/api/alert';
+const DISPATCH_BASE_URL = (
+  import.meta.env.VITE_DISPATCH_URL ||
+  import.meta.env.VITE_API_BASE_URL ||
+  'http://localhost:3000'
+).replace(/\/+$/, '');
+const BACKEND_ENDPOINT = `${DISPATCH_BASE_URL}/api/alert`;
 
 /**
  * Builds the official RAKSHA distress alert message.

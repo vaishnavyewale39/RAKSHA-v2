@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import AudioIntelligenceBackground from './components/AudioIntelligenceBackground';
 import RAKSHAHeader from './components/RAKSHAHeader';
-import MonitoringStatus from './components/MonitoringStatus';
+import SpeechToTextLive from './components/SpeechToTextLive';
 import AudioMetrics from './components/AudioMetrics';
 import AudioSpectrum from './components/AudioSpectrum';
 import AudioVisualization from './components/AudioVisualization';
@@ -27,6 +27,12 @@ import {
   resolveEmergencyAlert,
   subscribeToAlertEvents
 } from './services/acknowledgementService';
+import {
+  loadAndMigrateUserData,
+  syncContactsToSupabase,
+  syncPhrasesToSupabase,
+  syncSensitivityToSupabase
+} from './services/userDataService';
 
 // Default Trusted Contacts Seed
 const DEFAULT_CONTACTS = [
@@ -180,21 +186,29 @@ function App() {
     }
   }, [trustedContacts]);
 
-  const handleUpdateContacts = (updated) => {
+  const handleUpdateContacts = async (updated) => {
     setTrustedContacts(updated);
     try {
       localStorage.setItem('raksha_trusted_contacts', JSON.stringify(updated));
     } catch (e) {
       console.warn('LocalStorage save error:', e);
     }
+    if (user?.id) {
+      const synced = await syncContactsToSupabase(user.id, updated);
+      if (Array.isArray(synced)) setTrustedContacts(synced);
+    }
   };
 
-  const handleUpdatePhrases = (updated) => {
+  const handleUpdatePhrases = async (updated) => {
     setSecretPhrases(updated);
     try {
       localStorage.setItem('silentguard_private_phrases', JSON.stringify(updated));
     } catch {
       console.warn('Private phrase settings could not be saved in this browser.');
+    }
+    if (user?.id) {
+      const synced = await syncPhrasesToSupabase(user.id, updated);
+      if (Array.isArray(synced)) setSecretPhrases(synced);
     }
   };
 
@@ -204,6 +218,9 @@ function App() {
       localStorage.setItem('silentguard_sensitivity', String(value));
     } catch {
       console.warn('Sensitivity setting could not be saved in this browser.');
+    }
+    if (user?.id) {
+      syncSensitivityToSupabase(user.id, value);
     }
   };
 
@@ -341,10 +358,32 @@ function App() {
     if (!supabase) return;
     let active = true;
 
+    const syncUserFromSupabase = (sessionUser) => {
+      if (!sessionUser) return;
+      loadAndMigrateUserData(sessionUser.id, {
+        localContacts: trustedContactsRef.current,
+        localPhrases: secretPhrasesRef.current,
+        localSensitivity: thresholdSensitivityRef.current
+      })
+        .then((res) => {
+          if (!active || !res) return;
+          if (res.contacts) setTrustedContacts(res.contacts);
+          if (res.phrases) setSecretPhrases(res.phrases);
+          if (res.sensitivity !== null) setThresholdSensitivity(res.sensitivity);
+          if (res.migrated) {
+            logActivity('Synced trusted contacts, private phrases, and sensitivity to Supabase.', 'safe');
+          }
+        })
+        .catch((err) => {
+          console.warn('Supabase user data sync note:', err.message);
+        });
+    };
+
     supabase.auth.getSession().then(({ data }) => {
       if (!active) return;
       const sessionUser = data?.session?.user || null;
       setUser(sessionUser);
+      syncUserFromSupabase(sessionUser);
 
       const savedAlertId = sessionStorage.getItem('raksha_active_alert_id');
       if (sessionUser && savedAlertId) {
@@ -374,7 +413,9 @@ function App() {
 
     const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!active) return;
-      setUser(session?.user || null);
+      const nextUser = session?.user || null;
+      setUser(nextUser);
+      syncUserFromSupabase(nextUser);
     });
 
     return () => {
@@ -456,52 +497,70 @@ function App() {
     const activeContacts = trustedContactsRef.current.filter((c) => c.status === 'Active');
 
     if (user && isSupabaseConfigured) {
-      const created = await createEmergencyAlert({
-        incidentType: triggerDesc,
-        incidentTimestamp: new Date().toISOString(),
-        location: loc.status === 'success' ? loc : null,
-        contacts: activeContacts
-      });
+      let created = null;
+      try {
+        created = await createEmergencyAlert({
+          incidentType: triggerDesc,
+          incidentTimestamp: new Date().toISOString(),
+          location: loc.status === 'success' ? loc : null,
+          contacts: activeContacts
+        });
+      } catch (dbErr) {
+        console.warn('Supabase alert persistence failed, falling back to direct SMS/Email dispatch:', dbErr.message);
+        logActivity(`Supabase persistence note: ${dbErr.message}. Dispatching emergency SMS/Email directly.`, 'alert');
+      }
+
       if (alertIdRef.current !== currentAlertId) return;
 
-      alertIdRef.current = created.alert.id;
-      sessionStorage.setItem('raksha_active_alert_id', created.alert.id);
-      setAlertRecord(created.alert);
-      setAcknowledgements(created.acknowledgements || []);
-      attachAlertEventStream(created.alert.id);
+      if (created?.alert) {
+        alertIdRef.current = created.alert.id;
+        sessionStorage.setItem('raksha_active_alert_id', created.alert.id);
+        setAlertRecord(created.alert);
+        setAcknowledgements(created.acknowledgements || []);
+        attachAlertEventStream(created.alert.id);
 
-      // Dispatch SMS alongside enhanced acknowledgement emails
-      const smsResults = await Promise.all(
-        activeContacts.map(async (contact) => {
-          const sms = contact.phone ? await sendSMS(contact, alertPayload) : { success: false, mode: 'skipped' };
-          const ackMatch = (created.acknowledgements || []).find((a) => a.contact_name === contact.name);
-          const emailAccepted = ackMatch?.email_status === 'accepted';
-          return {
-            contactId: contact.id,
-            name: contact.name,
-            sms,
-            email: {
-              success: emailAccepted,
-              mode: emailAccepted ? 'real' : 'error',
-              messageId: ackMatch?.email_message_id || null,
-              detail: emailAccepted ? 'Accepted by mail transport (awaiting explicit acknowledgement)' : (ackMatch?.email_error || 'Email failed')
-            },
-            success: sms.success || emailAccepted
-          };
-        })
-      );
+        // Dispatch SMS alongside enhanced acknowledgement emails
+        const smsResults = await Promise.all(
+          activeContacts.map(async (contact) => {
+            const sms = contact.phone ? await sendSMS(contact, alertPayload) : { success: false, mode: 'skipped' };
+            const ackMatch = (created.acknowledgements || []).find((a) => a.contact_name === contact.name);
+            const emailAccepted = ackMatch?.email_status === 'accepted';
+            return {
+              contactId: contact.id,
+              name: contact.name,
+              sms,
+              email: {
+                success: emailAccepted,
+                mode: emailAccepted ? 'real' : 'error',
+                messageId: ackMatch?.email_message_id || null,
+                detail: emailAccepted ? 'Accepted by mail transport (awaiting explicit acknowledgement)' : (ackMatch?.email_error || 'Email failed')
+              },
+              success: sms.success || emailAccepted
+            };
+          })
+        );
 
-      setAlertDispatchResult({
-        activeCount: activeContacts.length,
-        results: smsResults,
-        timestamp: new Date().toLocaleTimeString()
-      });
+        setAlertDispatchResult({
+          activeCount: activeContacts.length,
+          results: smsResults,
+          timestamp: new Date().toLocaleTimeString()
+        });
 
-      const emailAcceptedCount = (created.acknowledgements || []).filter((a) => a.email_status === 'accepted').length;
-      logActivity(
-        `Emergency alert ${created.alert.id.slice(0, 8)} saved. Email accepted for ${emailAcceptedCount}/${activeContacts.length} contacts (awaiting acknowledgement).`,
-        emailAcceptedCount > 0 ? 'active' : 'alert'
-      );
+        const emailAcceptedCount = (created.acknowledgements || []).filter((a) => a.email_status === 'accepted').length;
+        logActivity(
+          `Emergency alert ${created.alert.id.slice(0, 8)} saved. Email accepted for ${emailAcceptedCount}/${activeContacts.length} contacts (awaiting acknowledgement).`,
+          emailAcceptedCount > 0 ? 'active' : 'alert'
+        );
+      } else {
+        const dispatchResult = await dispatchAlertToActiveContacts(trustedContactsRef.current, alertPayload);
+        if (alertIdRef.current !== currentAlertId) return;
+        setAlertDispatchResult(dispatchResult);
+        const successfulCount = dispatchResult.results.filter((result) => result.success).length;
+        logActivity(
+          `Direct SMS/Email dispatch accepted for ${successfulCount} of ${dispatchResult.activeCount} active contacts.`,
+          successfulCount > 0 ? 'safe' : 'alert'
+        );
+      }
     } else {
       logActivity('Not signed in to Supabase: falling back to legacy stateless dispatch without acknowledgement tracking.', 'alert');
       const dispatchResult = await dispatchAlertToActiveContacts(trustedContactsRef.current, alertPayload);
@@ -849,13 +908,22 @@ function App() {
 
       {/* 3. Main Dashboard Grid */}
       <main className="dashboard-grid" style={{ position: 'relative', zIndex: 1, flex: 1 }}>
-        {/* LEFT COLUMN: Protection Status & Metrics */}
+        {/* LEFT COLUMN: Speech-to-Text (Live) & Metrics */}
         <section className="left-sidebar-column">
-          <MonitoringStatus 
-            isDistress={isDistress} 
-            distressScore={distressScore} 
-            isCallActive={isCallActive} 
-            isStarting={isStarting}
+          <SpeechToTextLive
+            isCallActive={isCallActive}
+            isDistress={isDistress}
+            secretPhrases={secretPhrases}
+            onPhraseDetected={(matched) => {
+              if (matched?.condition?.toLowerCase().includes('once')) {
+                triggerDistress('Private phrase detected (Live Speech)');
+              } else if (
+                matched && (matched.condition?.toLowerCase().includes('stress') || matched.condition?.toLowerCase().includes('multi-signal')) &&
+                (acousticDbRef.current > 50 || distressScoreRef.current > 50)
+              ) {
+                triggerDistress('Private phrase detected with elevated acoustic activity');
+              }
+            }}
           />
           <PrivacyStatus
             isCallActive={isCallActive}

@@ -12,7 +12,7 @@ function escapeHtml(value) {
 
 function getMailTransporter() {
   const user = process.env.GMAIL_USER ? process.env.GMAIL_USER.trim() : '';
-  const rawPass = process.env.GMAIL_APP_PASS ? process.env.GMAIL_APP_PASS.trim() : '';
+  const rawPass = (process.env.GMAIL_APP_PASSWORD || process.env.GMAIL_APP_PASS || '').trim();
   const pass = rawPass.replace(/\s+/g, '');
 
   if (user && pass) {

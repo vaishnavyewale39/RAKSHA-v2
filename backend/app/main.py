@@ -20,6 +20,7 @@ app.add_middleware(
     allow_headers=["Content-Type"],
 )
 
+@app.get("/health")
 @app.get(f"{settings.API_V1_STR}/health")
 async def health_check():
     return {"status": "ok", "version": settings.VERSION}

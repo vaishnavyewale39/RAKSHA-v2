@@ -15,15 +15,24 @@ const app = express();
 
 const allowedOrigins = (process.env.FRONTEND_ORIGINS || process.env.FRONTEND_URL || 'http://localhost:5173')
   .split(',')
-  .map((o) => o.trim())
+  .map((o) => o.trim().replace(/\/+$/, ''))
   .filter(Boolean);
+
+const isProduction = process.env.NODE_ENV === 'production';
 
 app.use(cors({
   origin(origin, callback) {
-    if (!origin || allowedOrigins.includes(origin) || /^http:\/\/localhost:\d+$/.test(origin)) {
+    if (!origin) {
       return callback(null, true);
     }
-    return callback(null, true);
+    const normalizedOrigin = origin.replace(/\/+$/, '');
+    if (allowedOrigins.includes(normalizedOrigin)) {
+      return callback(null, true);
+    }
+    if (!isProduction && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(normalizedOrigin)) {
+      return callback(null, true);
+    }
+    return callback(new Error('Origin not allowed by CORS'));
   },
   credentials: true
 }));
@@ -39,6 +48,15 @@ function escapeHtml(value) {
     "'": '&#39;'
   })[character]);
 }
+
+// Health-check endpoint for Render
+app.get('/health', (req, res) => {
+  res.status(200).json({
+    status: 'ok',
+    service: 'raksha-express-backend',
+    supabase: isSupabaseConfigured() ? 'configured' : 'unconfigured'
+  });
+});
 
 // Status endpoint
 app.get('/api/status', (req, res) => {
@@ -326,11 +344,10 @@ app.post('/api/alert', async (req, res) => {
 });
 
 const PORT = process.env.PORT || 3000;
+const HOST = '0.0.0.0';
 
-app.listen(PORT, () => {
+app.listen(PORT, HOST, () => {
   console.log('\n=======================================================');
-  console.log(`🛡️ RAKSHA Backend Dispatch Server running on port ${PORT}`);
-  console.log(`📍 Endpoint: http://localhost:${PORT}/api/alert`);
-  console.log(`🔍 Status Check: http://localhost:${PORT}/api/status`);
+  console.log(`🛡️ RAKSHA Backend Dispatch Server running on ${HOST}:${PORT}`);
   console.log('=======================================================\n');
 });

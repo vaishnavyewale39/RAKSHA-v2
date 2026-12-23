@@ -1,6 +1,10 @@
 import { getAccessToken } from './supabaseClient';
 
-const DISPATCH_API_URL = (import.meta.env.VITE_DISPATCH_URL || 'http://localhost:3000').replace(/\/+$/, '');
+const DISPATCH_API_URL = (
+  import.meta.env.VITE_DISPATCH_URL ||
+  import.meta.env.VITE_API_BASE_URL ||
+  'http://localhost:3000'
+).replace(/\/+$/, '');
 
 async function authFetch(path, options = {}) {
   const token = await getAccessToken();

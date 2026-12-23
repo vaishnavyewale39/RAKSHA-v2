@@ -111,6 +111,14 @@ REVOKE ALL ON public.emergency_alerts FROM anon;
 REVOKE ALL ON public.emergency_acknowledgements FROM anon;
 REVOKE ALL ON public.emergency_activity_logs FROM anon;
 
+GRANT USAGE ON SCHEMA public TO service_role, authenticated;
+GRANT ALL ON TABLE public.emergency_alerts TO service_role;
+GRANT ALL ON TABLE public.emergency_acknowledgements TO service_role;
+GRANT ALL ON TABLE public.emergency_activity_logs TO service_role;
+GRANT SELECT ON TABLE public.emergency_alerts TO authenticated;
+GRANT SELECT ON TABLE public.emergency_acknowledgements TO authenticated;
+GRANT SELECT ON TABLE public.emergency_activity_logs TO authenticated;
+
 -- 5. Atomic & Idempotent Acknowledgement Confirmation Function
 CREATE OR REPLACE FUNCTION public.confirm_emergency_acknowledgement(p_token_hash TEXT)
 RETURNS TABLE (
