@@ -1,7 +1,7 @@
 ﻿import React, { useState } from 'react';
 import AddSecretPhraseDialog from './AddSecretPhraseDialog';
 
-const SecretPhrases = ({ phrases, onUpdatePhrases }) => {
+const SecretPhrases = ({ phrases, onUpdatePhrases, isCallActive = false }) => {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingPhrase, setEditingPhrase] = useState(null);
 
@@ -12,10 +12,6 @@ const SecretPhrases = ({ phrases, onUpdatePhrases }) => {
   };
 
   const handleDelete = (id) => {
-    if (phrases.length <= 1) {
-      alert('You must keep at least one configured secret phrase.');
-      return;
-    }
     onUpdatePhrases(phrases.filter((p) => p.id !== id));
   };
 
@@ -66,7 +62,7 @@ const SecretPhrases = ({ phrases, onUpdatePhrases }) => {
             color: 'var(--text-secondary)',
             textTransform: 'uppercase'
           }}>
-            SECRET PHRASES
+            PRIVATE PHRASES
           </span>
           <span style={{
             fontSize: '11px',
@@ -84,6 +80,7 @@ const SecretPhrases = ({ phrases, onUpdatePhrases }) => {
         {/* + Add Phrase Button - Palette 2 Accent */}
         <button
           onClick={openAddDialog}
+          disabled={isCallActive}
           title="Add New Secret Phrase"
           style={{
             display: 'flex',
@@ -116,6 +113,11 @@ const SecretPhrases = ({ phrases, onUpdatePhrases }) => {
 
       {/* Phrases List with Responsive Flex/Grid and Generous Spacing */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+        {phrases.length === 0 && (
+          <p style={{ color: 'var(--text-secondary)', fontSize: '12px', margin: 0 }}>
+            No private phrases configured. Add one before relying on phrase detection.
+          </p>
+        )}
         {phrases.map((item) => {
           const isWarningCondition = item.condition.toLowerCase().includes('stress') || item.condition.toLowerCase().includes('multi');
 
@@ -146,7 +148,7 @@ const SecretPhrases = ({ phrases, onUpdatePhrases }) => {
                     wordBreak: 'break-word',
                     lineHeight: '1.4'
                   }}>
-                    "{item.phrase}"
+                    "{isCallActive ? '••••••' : item.phrase}"
                   </span>
                 </div>
                 <div style={{
@@ -172,6 +174,7 @@ const SecretPhrases = ({ phrases, onUpdatePhrases }) => {
                 {/* Edit button */}
                 <button
                   onClick={() => openEditDialog(item)}
+                  disabled={isCallActive}
                   title="Edit phrase"
                   style={{
                     background: 'none',
@@ -198,6 +201,7 @@ const SecretPhrases = ({ phrases, onUpdatePhrases }) => {
                 {/* Delete button: subtle neutral until hovered, then alert red #C95C5C */}
                 <button
                   onClick={() => handleDelete(item.id)}
+                  disabled={isCallActive}
                   title="Delete phrase"
                   style={{
                     background: 'none',
@@ -235,6 +239,7 @@ const SecretPhrases = ({ phrases, onUpdatePhrases }) => {
                   <input
                     type="checkbox"
                     checked={item.enabled}
+                    disabled={isCallActive}
                     onChange={() => handleToggle(item.id)}
                     style={{ opacity: 0, width: 0, height: 0 }}
                   />

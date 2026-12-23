@@ -1,6 +1,6 @@
 ﻿import React from 'react';
 
-const MonitoringStatus = ({ isDistress, distressScore, isCallActive }) => {
+const MonitoringStatus = ({ isDistress, distressScore, isCallActive, isStarting }) => {
   const getStatusDetails = () => {
     if (isDistress) {
       return {
@@ -9,12 +9,12 @@ const MonitoringStatus = ({ isDistress, distressScore, isCallActive }) => {
         textColor: '#C95C5C',
         bgColor: 'rgba(201, 92, 92, 0.12)',
         borderColor: 'rgba(201, 92, 92, 0.35)',
-        description: 'Distress condition confirmed. Silent emergency alert dispatched to trusted contacts with live location.'
+        description: 'A potential distress trigger is active. Check the alert panel for location and per-contact delivery status.'
       };
     }
     if (distressScore > 50) {
       return {
-        title: 'ELEVATED RISK',
+        title: 'ELEVATED ACOUSTIC SIGNAL',
         dotClass: 'status-dot-elevated',
         textColor: '#C9A45C',
         bgColor: 'rgba(201, 164, 92, 0.12)',
@@ -29,7 +29,7 @@ const MonitoringStatus = ({ isDistress, distressScore, isCallActive }) => {
         textColor: '#70B48A',
         bgColor: 'rgba(112, 180, 138, 0.12)',
         borderColor: 'rgba(112, 180, 138, 0.3)',
-        description: 'RAKSHA is actively listening for your configured distress signals in real time.'
+        description: 'Microphone monitoring is active. Acoustic level alone does not trigger an alert.'
       };
     }
     return {
@@ -72,7 +72,7 @@ const MonitoringStatus = ({ isDistress, distressScore, isCallActive }) => {
           fontWeight: 600,
           color: isCallActive ? 'var(--primary-accent)' : 'var(--text-secondary)'
         }}>
-          {isCallActive ? 'Mic Online' : 'Standby'}
+          {isCallActive ? 'Mic Online' : isStarting ? 'Requesting mic' : 'Standby'}
         </span>
       </div>
 

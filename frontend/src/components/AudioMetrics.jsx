@@ -7,8 +7,8 @@ const AudioMetrics = ({
   setThresholdSensitivity,
   isCallActive 
 }) => {
-  // Normalize dB (0 to 85 dB) to percentage
-  const dbPercent = Math.min(100, Math.max(0, (acousticDb / 85) * 100));
+  // This is a relative microphone amplitude estimate, not calibrated dB.
+  const dbPercent = Math.min(100, Math.max(0, (acousticDb / 95) * 100));
 
   const getDbColor = () => {
     if (acousticDb > 75) return 'var(--alert-red)';
@@ -49,7 +49,7 @@ const AudioMetrics = ({
           marginBottom: '8px'
         }}>
           <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>
-            Acoustic Level
+            Relative Audio Level
           </span>
           <span style={{
             fontFamily: "var(--font-mono)",
@@ -57,7 +57,7 @@ const AudioMetrics = ({
             fontWeight: 600,
             color: getDbColor()
           }}>
-            {isCallActive ? `${acousticDb.toFixed(1)} dB` : '0.0 dB'}
+            {isCallActive ? `${Math.round(dbPercent)}%` : '0%'}
           </span>
         </div>
         <div style={{
@@ -87,7 +87,7 @@ const AudioMetrics = ({
           marginBottom: '8px'
         }}>
           <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>
-            Distress Risk
+            Acoustic Anomaly Indicator
           </span>
           <span style={{
             fontFamily: "var(--font-mono)",
@@ -162,8 +162,8 @@ const AudioMetrics = ({
           fontSize: '11px',
           color: 'var(--text-secondary)'
         }}>
-          <span>High sensitivity</span>
-          <span>Heavy shouting</span>
+          <span>Lower sensitivity</span>
+          <span>Higher sensitivity</span>
         </div>
       </div>
     </div>

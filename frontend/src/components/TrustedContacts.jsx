@@ -269,26 +269,26 @@ const TrustedContacts = ({
                         <span style={{
                           fontSize: '10px',
                           fontWeight: 700,
-                          color: delivery?.sms?.success !== false ? 'var(--safe-green)' : 'var(--alert-red)',
-                          backgroundColor: delivery?.sms?.success !== false ? 'rgba(112, 180, 138, 0.15)' : 'rgba(201, 92, 92, 0.12)',
+                          color: delivery?.sms?.success ? 'var(--safe-green)' : delivery?.sms ? 'var(--alert-red)' : 'var(--text-secondary)',
+                          backgroundColor: delivery?.sms?.success ? 'rgba(112, 180, 138, 0.15)' : 'var(--bg-elevated)',
                           padding: '2px 8px',
                           borderRadius: '4px',
-                          border: delivery?.sms?.success !== false ? '1px solid rgba(112, 180, 138, 0.35)' : '1px solid rgba(201, 92, 92, 0.35)'
+                          border: '1px solid var(--border-subtle)'
                         }}>
-                          {delivery?.sms?.success !== false ? '✓ SMS Sent' : '✕ SMS Failed'}
+                          {delivery?.sms?.success ? '✓ SMS accepted' : delivery?.sms ? '✕ SMS failed' : '○ SMS pending'}
                         </span>
 
                         {/* Email Status Badge */}
                         <span style={{
                           fontSize: '10px',
                           fontWeight: 700,
-                          color: delivery?.email?.success !== false ? 'var(--safe-green)' : 'var(--alert-red)',
-                          backgroundColor: delivery?.email?.success !== false ? 'rgba(112, 180, 138, 0.15)' : 'rgba(201, 92, 92, 0.12)',
+                          color: delivery?.email?.success ? 'var(--safe-green)' : delivery?.email ? 'var(--alert-red)' : 'var(--text-secondary)',
+                          backgroundColor: delivery?.email?.success ? 'rgba(112, 180, 138, 0.15)' : 'var(--bg-elevated)',
                           padding: '2px 8px',
                           borderRadius: '4px',
-                          border: delivery?.email?.success !== false ? '1px solid rgba(112, 180, 138, 0.35)' : '1px solid rgba(201, 92, 92, 0.35)'
+                          border: '1px solid var(--border-subtle)'
                         }}>
-                          {delivery?.email?.success !== false ? '✓ Email Sent' : '✕ Email Failed'}
+                          {delivery?.email?.success ? '✓ Email accepted' : delivery?.email ? '✕ Email failed' : '○ Email pending'}
                         </span>
                       </>
                     ) : (
@@ -423,7 +423,7 @@ const TrustedContacts = ({
           </span>
           <span style={{ color: 'var(--safe-green)', display: 'flex', alignItems: 'center', gap: '4px' }}>
             <span style={{ width: '5px', height: '5px', borderRadius: '50%', backgroundColor: 'var(--safe-green)' }} />
-            Automated Dispatches
+            Dispatch on alert
           </span>
         </div>
 
@@ -491,7 +491,7 @@ const TrustedContacts = ({
         color: 'var(--text-muted)'
       }}>
         <span>🛡️</span>
-        <span>End-to-end encrypted emergency contact registry</span>
+        <span>Contact details are saved in this browser on this device.</span>
       </div>
 
       {/* Add / Edit Dialog */}

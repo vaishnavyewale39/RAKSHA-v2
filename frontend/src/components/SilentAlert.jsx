@@ -1,20 +1,23 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
+import EmergencyAcknowledgement from './EmergencyAcknowledgement';
 
 const SilentAlert = ({
+  isDistress,
   distressScore,
   detectedTrigger = 'Voice Distress Pattern',
   activeContacts = [],
   locationData = null,
   alertDispatchResult = null,
+  alertRecord = null,
+  acknowledgements = [],
+  sseStatus = { state: 'idle' },
   onResolveSafe
 }) => {
   const [showPreviewModal, setShowPreviewModal] = useState(false);
 
-  // Fallback to location service URL if coordinates are available
-  const mapUrl = locationData?.mapUrl || 
-    (locationData?.lat && locationData?.lng 
-      ? `https://www.google.com/maps/place/${locationData.lat.toFixed(6)},${locationData.lng.toFixed(6)}`
-      : 'https://maps.google.com');
+  if (!isDistress) return null;
+
+  const mapUrl = locationData?.mapUrl || '';
 
   const maskPhone = (phone) => {
     if (!phone) return '—';
@@ -30,7 +33,7 @@ const SilentAlert = ({
     'A potential distress event has been detected by the RAKSHA monitoring system.',
     'Please check on the user immediately.',
     '',
-    `📍 Current Location: ${mapUrl}`,
+    `📍 Current Location: ${mapUrl || 'Unavailable'}`,
     `🕒 Time: ${new Date().toLocaleTimeString()}`,
     `⚠️ Detected Signals: ${detectedTrigger}`,
     '',
@@ -106,9 +109,12 @@ const SilentAlert = ({
           lineHeight: '1.6',
           marginBottom: '16px'
         }}>
-          Distress condition verified via <strong style={{ color: 'var(--warning-amber)' }}>{detectedTrigger}</strong>.
-          Live GPS tunnel initialized and automated emergency alerts dispatched to{' '}
-          <strong style={{ color: 'var(--primary-accent)' }}>{activeContacts.length} active trusted contacts</strong>.
+          Potential distress detected via <strong style={{ color: 'var(--warning-amber)' }}>{detectedTrigger}</strong>.
+          {alertDispatchResult?.simulated
+            ? ' Demo mode: no location was collected and no contacts were notified.'
+            : alertDispatchResult
+            ? ` Alert delivery succeeded for ${alertDispatchResult.results?.filter((result) => result.success).length || 0} of ${alertDispatchResult.activeCount || 0} active contacts.`
+            : ' Contact alert delivery is still being processed.'}
         </p>
 
         {/* Action Buttons */}
@@ -172,6 +178,13 @@ const SilentAlert = ({
             <span>Notification Details & Live Dispatch</span>
           </button>
         </div>
+
+        {/* Emergency Acknowledgement Tracking Panel */}
+        <EmergencyAcknowledgement
+          alertRecord={alertRecord}
+          acknowledgements={acknowledgements}
+          sseStatus={sseStatus}
+        />
       </div>
 
       {/* Notification Preview & Live Dispatch Modal */}
@@ -229,7 +242,7 @@ const SilentAlert = ({
                   display: 'block',
                   marginBottom: '8px'
                 }}>
-                  Dispatched Emergency Payload
+                  Alert details
                 </span>
                 <div style={{
                   backgroundColor: 'var(--bg-base)',
@@ -248,14 +261,14 @@ const SilentAlert = ({
                   <div>Please check on the user immediately.</div>
                   <div style={{ marginTop: '8px' }}>
                     <strong>Location:</strong>{' '}
-                    <a 
+                    {mapUrl ? <a 
                       href={mapUrl} 
                       target="_blank" 
                       rel="noreferrer" 
                       style={{ color: 'var(--primary-accent)', textDecoration: 'underline' }}
                     >
-                      [Open Location in Google Maps ↗]
-                    </a>
+                      [Open location in Google Maps ↗]
+                    </a> : 'Unavailable'}
                   </div>
                   <div><strong>Time:</strong> {new Date().toLocaleTimeString()}</div>
                   <div><strong>Signal:</strong> {detectedTrigger}</div>
@@ -320,26 +333,26 @@ const SilentAlert = ({
                             <span style={{
                               fontSize: '11px',
                               fontWeight: 700,
-                              color: 'var(--safe-green)',
-                              backgroundColor: 'rgba(112, 180, 138, 0.15)',
+                              color: delivery?.sms?.success ? 'var(--safe-green)' : delivery?.sms ? 'var(--alert-red)' : 'var(--text-secondary)',
+                              backgroundColor: delivery?.sms?.success ? 'rgba(112, 180, 138, 0.15)' : 'var(--bg-base)',
                               padding: '3px 8px',
                               borderRadius: '4px',
-                              border: '1px solid rgba(112, 180, 138, 0.3)'
+                              border: '1px solid var(--border-subtle)'
                             }}>
-                              ✓ SMS Sent
+                              {delivery?.sms?.success ? '✓ SMS accepted' : delivery?.sms ? '✕ SMS failed' : '○ SMS pending'}
                             </span>
 
                             {/* Email Status */}
                             <span style={{
                               fontSize: '11px',
                               fontWeight: 700,
-                              color: 'var(--safe-green)',
-                              backgroundColor: 'rgba(112, 180, 138, 0.15)',
+                              color: delivery?.email?.success ? 'var(--safe-green)' : delivery?.email ? 'var(--alert-red)' : 'var(--text-secondary)',
+                              backgroundColor: delivery?.email?.success ? 'rgba(112, 180, 138, 0.15)' : 'var(--bg-base)',
                               padding: '3px 8px',
                               borderRadius: '4px',
-                              border: '1px solid rgba(112, 180, 138, 0.3)'
+                              border: '1px solid var(--border-subtle)'
                             }}>
-                              ✓ Email Sent
+                              {delivery?.email?.success ? '✓ Email accepted' : delivery?.email ? '✕ Email failed' : '○ Email pending'}
                             </span>
                           </div>
                         </div>
@@ -429,7 +442,7 @@ const SilentAlert = ({
               }}>
                 <strong style={{ color: 'var(--warning-amber)' }}>💡 How to receive on your real personal Gmail & Phone:</strong>
                 <div style={{ marginTop: '4px' }}>
-                  Open <code>AURA/backend/.env</code> and enter your <strong>GMAIL_USER</strong> and 16-character <strong>GMAIL_APP_PASS</strong> (from <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noreferrer" style={{ color: 'var(--primary-accent)' }}>myaccount.google.com/apppasswords</a>). For SMS, enter your <strong>TWILIO_ACCOUNT_SID</strong> and <strong>TWILIO_PHONE_NUMBER</strong>.
+                  Open <code>AURA/backend/.env</code> and enter your <strong>GMAIL_USER</strong> and 16-character <strong>GMAIL_APP_PASS</strong> (from <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noreferrer" style={{ color: 'var(--primary-accent)' }}>myaccount.google.com/apppasswords</a>). For SMS, enter your <strong>FAST2SMS_API_KEY</strong> from Fast2SMS.
                 </div>
               </div>
 

@@ -1,24 +1,26 @@
-﻿import React from 'react';
+import React from 'react';
 
 const CallControls = ({ 
   isCallActive, 
+  isStarting = false,
   onToggleCall, 
-  onSimulateSOS, 
-  onResetSystem 
+  onResetSystem,
+  onTriggerTestAlert
 }) => {
   return (
     <div style={{
       display: 'flex',
-      gap: '14px',
+      gap: '12px',
       flexWrap: 'wrap',
-      alignItems: 'center'
+      alignItems: 'center',
+      width: '100%'
     }}>
       {/* 1. Primary Action: START / STOP MONITORING */}
       <button
         onClick={onToggleCall}
         style={{
-          flex: '2',
-          minWidth: '200px',
+          flex: '1',
+          minWidth: '220px',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -31,7 +33,7 @@ const CallControls = ({
           fontWeight: 700,
           letterSpacing: '0.4px',
           borderRadius: 'var(--radius-md)',
-          border: isCallActive ? '1px solid var(--primary-accent)' : '1px solid var(--primary-accent)',
+          border: '1px solid var(--primary-accent)',
           cursor: 'pointer',
           boxShadow: isCallActive 
             ? 'none' 
@@ -59,57 +61,37 @@ const CallControls = ({
             <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3zM19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8" />
           )}
         </svg>
-        <span>{isCallActive ? 'STOP MONITORING' : 'START MONITORING'}</span>
+        <span>{isStarting ? 'CANCEL START' : isCallActive ? 'STOP MONITORING' : 'START MONITORING'}</span>
       </button>
 
-      {/* 2. Secondary Testing Action: SIMULATE SOS */}
-      <button
-        onClick={onSimulateSOS}
-        style={{
-          flex: '1',
-          minWidth: '150px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: '8px',
-          padding: '13px 18px',
-          backgroundColor: 'var(--bg-elevated)',
-          color: 'var(--alert-red)',
-          fontFamily: 'var(--font-serif)',
-          fontSize: '12px',
-          fontWeight: 700,
-          borderRadius: 'var(--radius-md)',
-          border: '1px solid rgba(201, 92, 92, 0.35)',
-          cursor: 'pointer',
-          transition: 'all 0.2s ease',
-          outline: 'none'
-        }}
-        onMouseEnter={(e) => {
-          e.currentTarget.style.backgroundColor = 'rgba(201, 92, 92, 0.12)';
-          e.currentTarget.style.borderColor = 'rgba(201, 92, 92, 0.6)';
-          e.currentTarget.style.transform = 'translateY(-1px)';
-        }}
-        onMouseLeave={(e) => {
-          e.currentTarget.style.backgroundColor = 'var(--bg-elevated)';
-          e.currentTarget.style.borderColor = 'rgba(201, 92, 92, 0.35)';
-          e.currentTarget.style.transform = 'translateY(0)';
-        }}
-      >
-        <span style={{
-          width: '7px',
-          height: '7px',
-          borderRadius: '50%',
-          backgroundColor: 'var(--alert-red)',
-          display: 'inline-block'
-        }} />
-        <span>Simulate SOS (Demo)</span>
-      </button>
+      {/* 2. Test Emergency Alert Action */}
+      {onTriggerTestAlert && (
+        <button
+          onClick={onTriggerTestAlert}
+          style={{
+            padding: '13px 18px',
+            backgroundColor: 'rgba(201, 92, 92, 0.12)',
+            color: 'var(--alert-red)',
+            fontFamily: 'var(--font-serif)',
+            fontSize: '12px',
+            fontWeight: 700,
+            borderRadius: 'var(--radius-md)',
+            border: '1px solid rgba(201, 92, 92, 0.4)',
+            cursor: 'pointer',
+            transition: 'all 0.2s ease',
+            outline: 'none',
+            whiteSpace: 'nowrap'
+          }}
+        >
+          Trigger Test Alert
+        </button>
+      )}
 
       {/* 3. Subtle Reset Action */}
       <button
         onClick={onResetSystem}
         style={{
-          padding: '13px 18px',
+          padding: '13px 20px',
           backgroundColor: 'var(--bg-elevated)',
           color: 'var(--text-secondary)',
           fontFamily: 'var(--font-serif)',
@@ -119,7 +101,8 @@ const CallControls = ({
           border: '1px solid var(--border-subtle)',
           cursor: 'pointer',
           transition: 'all 0.2s ease',
-          outline: 'none'
+          outline: 'none',
+          whiteSpace: 'nowrap'
         }}
         onMouseEnter={(e) => {
           e.currentTarget.style.color = 'var(--text-primary)';

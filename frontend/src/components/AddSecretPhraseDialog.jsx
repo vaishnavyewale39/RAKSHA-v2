@@ -3,10 +3,7 @@
 const CONDITIONS = [
   'Multi-signal (Phrase + High Stress)',
   'Phrase detected once',
-  'Phrase detected twice',
-  'Phrase detected during elevated voice stress',
-  'Phrase detected after prolonged silence',
-  'Custom condition'
+  'Phrase detected during elevated voice stress'
 ];
 
 const AddSecretPhraseDialog = ({ isOpen, onClose, onSave, editingPhrase }) => {

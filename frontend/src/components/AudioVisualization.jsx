@@ -1,4 +1,4 @@
-﻿import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect } from 'react';
 import * as THREE from 'three';
 
 const AudioVisualization = ({ isDistress, isCallActive, analyserNode }) => {
@@ -538,8 +538,7 @@ const AudioVisualization = ({ isDistress, isCallActive, analyserNode }) => {
     <div style={{
       position: 'relative',
       width: '100%',
-      height: '100%',
-      minHeight: '430px',
+      minHeight: '340px',
       display: 'flex',
       flexDirection: 'column',
       justifyContent: 'space-between',
@@ -551,7 +550,7 @@ const AudioVisualization = ({ isDistress, isCallActive, analyserNode }) => {
         display: 'flex',
         justifyContent: 'space-between',
         alignItems: 'center',
-        padding: '18px 24px',
+        padding: '14px 20px',
         position: 'absolute',
         top: 0,
         left: 0,
@@ -603,7 +602,7 @@ const AudioVisualization = ({ isDistress, isCallActive, analyserNode }) => {
         ref={mountRef} 
         style={{
           width: '100%',
-          height: '380px',
+          height: '310px',
           cursor: 'grab',
           position: 'relative',
           zIndex: 2
@@ -615,19 +614,18 @@ const AudioVisualization = ({ isDistress, isCallActive, analyserNode }) => {
         display: 'flex',
         justifyContent: 'center',
         alignItems: 'center',
-        gap: '9px',
-        padding: '16px 20px',
-        position: 'absolute',
-        bottom: 0,
-        left: 0,
-        right: 0,
+        gap: '8px',
+        padding: '6px 16px',
+        position: 'relative',
         zIndex: 5,
+        marginTop: '-24px',
+        marginBottom: '8px',
         pointerEvents: 'none'
       }}>
         {/* Crisp Outline Microphone Icon */}
         <svg 
-          width="17" 
-          height="17" 
+          width="15" 
+          height="15" 
           viewBox="0 0 24 24" 
           fill="none" 
           stroke={isDistress ? 'var(--alert-red)' : 'var(--primary-accent)'} 
@@ -642,12 +640,12 @@ const AudioVisualization = ({ isDistress, isCallActive, analyserNode }) => {
         </svg>
 
         <span style={{
-          fontSize: '13px',
-          fontWeight: 400,
+          fontSize: '12px',
+          fontWeight: 500,
           color: isDistress ? 'var(--alert-red)' : 'var(--text-secondary)',
           letterSpacing: '0.2px'
         }}>
-          {isDistress ? 'Emergency alert active' : 'Listening for audio...'}
+          {isDistress ? 'Emergency alert active' : isCallActive ? 'Monitoring acoustic telemetry...' : 'Listening for audio...'}
         </span>
       </div>
     </div>

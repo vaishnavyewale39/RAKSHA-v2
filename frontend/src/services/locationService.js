@@ -4,12 +4,8 @@
  * Respects user privacy: only captures location when an alert is actively triggered.
  */
 
-// Fallback demo coordinates (Mumbai, India) if GPS hardware is unavailable or in localhost
-const FALLBACK_LAT = 19.0760;
-const FALLBACK_LON = 72.8777;
-
 export const formatMapUrl = (lat, lon) => {
-  if (!lat || !lon) return '';
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return '';
   return `https://maps.google.com/?q=${lat},${lon}`;
 };
 
@@ -21,12 +17,12 @@ export const getCurrentLocation = () => {
   return new Promise((resolve) => {
     if (!navigator.geolocation) {
       resolve({
-        lat: FALLBACK_LAT,
-        lon: FALLBACK_LON,
-        accuracy: 15,
-        status: 'fallback',
-        isFallback: true,
-        mapUrl: formatMapUrl(FALLBACK_LAT, FALLBACK_LON),
+        lat: null,
+        lon: null,
+        accuracy: null,
+        status: 'unavailable',
+        isFallback: false,
+        mapUrl: '',
         error: 'Browser geolocation not supported'
       });
       return;
@@ -59,15 +55,14 @@ export const getCurrentLocation = () => {
             error: 'Location permission was denied'
           });
         } else {
-          // In localhost or development without GPS lock, use safe fallback coordinates
           resolve({
-            lat: FALLBACK_LAT,
-            lon: FALLBACK_LON,
-            accuracy: 15,
-            status: 'fallback',
-            isFallback: true,
-            mapUrl: formatMapUrl(FALLBACK_LAT, FALLBACK_LON),
-            error: 'GPS lock unavailable, using calibrated fallback'
+            lat: null,
+            lon: null,
+            accuracy: null,
+            status: 'unavailable',
+            isFallback: false,
+            mapUrl: '',
+            error: err.message || 'GPS lock unavailable'
           });
         }
       },

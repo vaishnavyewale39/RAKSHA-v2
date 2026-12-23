@@ -29,10 +29,11 @@ export const buildAlertMessage = ({ locationLink, timestamp, detectedTrigger }) 
  */
 export const sendSMS = async (contact, alertData) => {
   const message = buildAlertMessage(alertData);
+  let timeoutId;
 
   try {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 12000);
+    timeoutId = setTimeout(() => controller.abort(), 12000);
 
     const response = await fetch(BACKEND_ENDPOINT, {
       method: 'POST',
@@ -48,8 +49,6 @@ export const sendSMS = async (contact, alertData) => {
       signal: controller.signal
     });
 
-    clearTimeout(timeoutId);
-
     if (response.ok) {
       const data = await response.json();
       const smsRes = data.results?.sms;
@@ -57,7 +56,7 @@ export const sendSMS = async (contact, alertData) => {
         return {
           success: Boolean(smsRes.success),
           mode: smsRes.mode,
-          provider: smsRes.provider || 'Twilio Gateway',
+          provider: smsRes.provider || 'Fast2SMS',
           messageId: smsRes.messageId || `sms-${Date.now()}`,
           timestamp: new Date().toLocaleTimeString(),
           detail: smsRes.detail || data.message,
@@ -67,7 +66,7 @@ export const sendSMS = async (contact, alertData) => {
       return {
         success: Boolean(data.success),
         mode: 'backend',
-        provider: 'Twilio Gateway',
+        provider: 'Fast2SMS',
         messageId: `sms-${Date.now()}`,
         timestamp: new Date().toLocaleTimeString(),
         detail: data.message || 'Dispatched via server'
@@ -75,6 +74,8 @@ export const sendSMS = async (contact, alertData) => {
     }
   } catch {
     // Backend offline
+  } finally {
+    clearTimeout(timeoutId);
   }
 
   // If backend is unreachable
@@ -94,10 +95,11 @@ export const sendSMS = async (contact, alertData) => {
  */
 export const sendEmail = async (contact, alertData) => {
   const message = buildAlertMessage(alertData);
+  let timeoutId;
 
   try {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 12000);
+    timeoutId = setTimeout(() => controller.abort(), 12000);
 
     const response = await fetch(BACKEND_ENDPOINT, {
       method: 'POST',
@@ -112,8 +114,6 @@ export const sendEmail = async (contact, alertData) => {
       }),
       signal: controller.signal
     });
-
-    clearTimeout(timeoutId);
 
     if (response.ok) {
       const data = await response.json();
@@ -141,6 +141,8 @@ export const sendEmail = async (contact, alertData) => {
     }
   } catch {
     // Backend offline
+  } finally {
+    clearTimeout(timeoutId);
   }
 
   return {
